@@ -29,7 +29,8 @@ K_THREAD_STACK_DEFINE(thread_transmit_stack_area, STACKSIZE);
 static K_SEM_DEFINE(_transmit_sem, 0, 1);
 static K_SEM_DEFINE(_shell_sem, 1, 1);
 
-static enum hubble_sat_dtm_packet_type _packet_type = HUBBLE_SAT_DTM_PACKET_0;
+static enum hubble_sat_dtm_packet_type _packet_type =
+	HUBBLE_SAT_DTM_PACKET_SINGLE_FRAME;
 static struct k_thread _thread_transmit;
 
 static bool _is_transmiting = false;
@@ -436,6 +437,7 @@ SHELL_CMD_REGISTER(toggle_log, NULL, "Toggle log messages", cmd_toggle_log);
 
 static int _hubble_init(void)
 {
+	int ret;
 	/*
 	 * We don't need a real key since we don't have any requirement
 	 * for the payload contents.
@@ -443,7 +445,15 @@ static int _hubble_init(void)
 	static uint8_t _hubble_key[CONFIG_HUBBLE_KEY_SIZE];
 
 	/* Same for time. It is not needed. */
-	return hubble_init(0U, _hubble_key);
+	ret = hubble_init(0U, _hubble_key);
+	if (ret != 0) {
+		return ret;
+	}
+
+	/* set the default values, power 0, payload -1, fem_gain 5 */
+	(void)hubble_sat_dtm_power_set(0);
+	(void)hubble_sat_dtm_fem_gain_set(5);
+	return 0;
 }
 
 SYS_INIT(_hubble_init, APPLICATION, 0);
