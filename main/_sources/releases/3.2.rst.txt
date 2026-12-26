@@ -21,6 +21,16 @@ Platform and Board Support
 ==========================
 
 - **Zephyr**: bumped to Zephyr 4.5.0.
+- **FreeRTOS**: the reference configuration ``port/freertos/config.h`` enables
+  ``CONFIG_HUBBLE_NETWORK_SECURITY_ENFORCE_NONCE_CHECK``, as the other ports
+  already do. Applications that use it get ``-EPERM`` from the packet APIs
+  instead of a repeated nonce when a time counter period runs out of
+  sequence numbers.
+- **Espressif**: satellite support for **ESP32-S3** and **ESP32-S31**. Each
+  SoC needs its own Espressif PHY library; see :ref:`esp_idf_sat_phy_blob`
+  for the download links.
+- **Espressif**: the ESP32-C6 satellite channel frequencies now use the same
+  synthesizer grid as the ESP32-S3 and ESP32-S31.
 
 Samples
 =======
@@ -57,3 +67,12 @@ API Changes
 
 - :c:func:`hubble_key_set` accepts ``NULL`` to clear the key instead of
   returning ``-EINVAL``. APIs that need the key fail until a key is set again.
+
+- The Mbed TLS crypto provider returns negative errno values instead of raw
+  Mbed TLS error codes, as the PSA provider already did. The port contract in
+  ``<hubble/port/crypto.h>`` documents negative errno values for every crypto
+  function, and custom providers should follow it.
+
+- :c:func:`hubble_crypto_cmac` and :c:func:`hubble_crypto_key_id_cmac` accept
+  a ``NULL`` data pointer when the length is ``0``. The Mbed TLS provider now
+  returns the CMAC of the empty message for it, as the PSA provider did.
